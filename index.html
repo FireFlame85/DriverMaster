@@ -1,1 +1,752 @@
-DriverMaster
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Driver Master - Cyberpunk Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #05050b;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #mainMenu {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1a0826 0%, #050510 100%);
+            display: flex; flex-direction: column; align-items: center;
+            color: #fff; z-index: 10; overflow-y: auto; padding: 20px 15px;
+        }
+        h1 {
+            margin: 10px 0 2px 0; font-size: 32px; font-weight: 900;
+            letter-spacing: 3px; text-transform: uppercase; color: #00f0ff;
+            text-shadow: 0 0 10px #00f0ff, 0 0 20px #ff0055; font-style: italic;
+        }
+        .subtitle {
+            font-size: 11px; color: #ff0055; letter-spacing: 4px;
+            text-transform: uppercase; margin-bottom: 12px; font-weight: bold;
+        }
+        .coins-display {
+            font-size: 18px; color: #ffe600; margin-bottom: 12px; font-weight: bold;
+            background: rgba(255, 230, 0, 0.1); padding: 6px 16px;
+            border-radius: 20px; border: 1px solid rgba(255, 230, 0, 0.4);
+        }
+        .car-preview-container, .map-selector {
+            background: rgba(10, 15, 30, 0.75); border: 2px solid #00f0ff;
+            border-radius: 14px; padding: 10px 12px; display: flex;
+            align-items: center; justify-content: space-between;
+            width: 100%; max-width: 330px; margin-bottom: 12px;
+        }
+        .map-selector { border-color: #ff0055; }
+        .car-nav-btn {
+            background: rgba(255, 0, 85, 0.2); border: 1px solid #ff0055;
+            color: #fff; font-size: 20px; width: 40px; height: 40px;
+            cursor: pointer; border-radius: 10px;
+        }
+        .car-info, .map-info { text-align: center; }
+        .car-name { font-size: 18px; font-weight: 800; color: #00f0ff; }
+        .map-name { font-size: 16px; font-weight: 900; color: #ffe600; letter-spacing: 1px; }
+        .car-status { font-size: 12px; font-weight: bold; margin-top: 2px; }
+        .map-desc { font-size: 11px; color: #00f0ff; margin-top: 2px; }
+        .tuning-panel {
+            background: rgba(12, 10, 25, 0.85); border: 1px solid rgba(255, 0, 85, 0.5);
+            border-radius: 14px; width: 100%; max-width: 330px;
+            padding: 12px 15px; margin-bottom: 15px;
+        }
+        .tuning-header {
+            display: flex; justify-content: space-between; font-weight: 800;
+            color: #ff0055; cursor: pointer; font-size: 14px;
+        }
+        .tuning-content { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+        .tuning-panel.collapsed .tuning-content { display: none; }
+        .upgrade-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255, 255, 255, 0.04); padding: 7px 12px;
+            border-radius: 8px; font-size: 13px; border-left: 3px solid #00f0ff;
+        }
+        .upgrade-btn {
+            background: linear-gradient(90deg, #00f0ff, #0080ff); border: none;
+            color: #000; padding: 5px 12px; border-radius: 6px;
+            font-size: 11px; cursor: pointer; font-weight: 900;
+        }
+        .primary-btn {
+            background: linear-gradient(90deg, #ff0055, #ff5500); border: none;
+            color: #fff; font-weight: 900; font-size: 18px; padding: 14px 40px;
+            border-radius: 30px; cursor: pointer; letter-spacing: 2px;
+            box-shadow: 0 0 20px rgba(255, 0, 85, 0.6); margin-bottom: 25px;
+        }
+        #hud {
+            position: absolute; top: 15px; left: 15px; right: 110px;
+            display: none; justify-content: space-between; color: #fff;
+            font-size: 15px; font-weight: bold; z-index: 5; pointer-events: none;
+        }
+        .hud-box {
+            background: rgba(5, 5, 15, 0.8); padding: 8px 12px;
+            border-radius: 12px; border: 1px solid #00f0ff;
+        }
+        #shop-btn {
+            position: absolute; top: 60px; left: 15px; display: none;
+            background: rgba(255, 230, 0, 0.2); border: 1px solid #ffe600;
+            color: #ffe600; padding: 6px 14px; border-radius: 10px;
+            font-weight: 800; cursor: pointer; z-index: 6;
+        }
+        #speedometer-box {
+            position: absolute; top: 15px; right: 15px; width: 85px; height: 85px;
+            background: rgba(5, 5, 15, 0.85); border: 2px solid #ff0055;
+            border-radius: 50%; display: none; flex-direction: column;
+            align-items: center; justify-content: center; color: #fff;
+            z-index: 5; pointer-events: none;
+        }
+        #gauge-needle {
+            position: absolute; bottom: 50%; left: 50%; width: 2px; height: 30px;
+            background: #00f0ff; transform-origin: bottom center;
+            transform: translateX(-50%) rotate(-90deg);
+        }
+        .speed-text { font-size: 15px; font-weight: 900; margin-top: 30px; color: #ff0055; }
+        .speed-unit { font-size: 8px; color: #00f0ff; }
+        #controls {
+            position: absolute; bottom: 20px; left: 15px; right: 15px;
+            display: none; justify-content: space-between; align-items: flex-end; z-index: 15;
+        }
+        .control-group-left { display: flex; gap: 12px; }
+        .control-group-right { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .ctrl-btn {
+            width: 68px; height: 68px; background: rgba(0, 240, 255, 0.15);
+            border: 2px solid #00f0ff; border-radius: 50%; color: #fff;
+            font-size: 24px; display: flex; align-items: center; justify-content: center;
+        }
+        .ctrl-btn:active { background: rgba(255, 0, 85, 0.5); border-color: #ff0055; }
+        .gas-pedal {
+            width: 58px; height: 92px; background: linear-gradient(180deg, #222, #111);
+            border: 2px solid #ff0055; border-radius: 10px;
+            display: flex; flex-direction: column; justify-content: space-around; align-items: center;
+        }
+        .gas-pedal::before, .gas-pedal::after {
+            content: ''; width: 70%; height: 4px; background: #ff0055; border-radius: 2px;
+        }
+        .gas-pedal:active { background: #ff0055; }
+        #gameover {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 5, 15, 0.92); display: none; flex-direction: column;
+            align-items: center; justify-content: center; color: #fff; z-index: 20; padding: 20px;
+        }
+        #gameover h2 { color: #ff0055; font-size: 32px; margin-bottom: 5px; }
+        #failure-reason { font-size: 14px; color: #8899ac; margin-bottom: 15px; }
+        #final-score { font-size: 22px; color: #00f0ff; margin-bottom: 10px; font-weight: 900; }
+        .ranking-box {
+            background: rgba(10, 15, 30, 0.85); border: 2px solid #00f0ff;
+            border-radius: 14px; padding: 12px 24px; margin: 12px 0; width: 270px; text-align: center;
+        }
+        .ranking-title { color: #00f0ff; font-weight: 900; margin-bottom: 10px; font-size: 15px; }
+        .ranking-item-1 { color: #ffe600; font-size: 17px; margin: 5px 0; font-weight: 900; }
+        .ranking-item-2 { color: #e0e0e0; font-size: 15px; margin: 5px 0; }
+        .ranking-item-3 { color: #ff5500; font-size: 15px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="mainMenu">
+        <h1>DRIVER MASTER</h1>
+        <div class="subtitle">CYBER CITY DRIFT</div>
+        <div class="coins-display">WALUTA: <span id="menu-coins">150</span> 🪙</div>
+
+        <div class="car-preview-container">
+            <button class="car-nav-btn" id="prev-car-btn">◀</button>
+            <canvas id="menuCarCanvas" width="100" height="120"></canvas>
+            <div class="car-info">
+                <div class="car-name" id="display-car-name">Ford Focus</div>
+                <div class="car-status" id="display-car-status">Odblokowany</div>
+                <button class="upgrade-btn" id="buy-car-btn" style="margin-top: 6px; display: none;">KUP</button>
+            </div>
+            <button class="car-nav-btn" id="next-car-btn">▶</button>
+        </div>
+
+        <div class="map-selector">
+            <button class="car-nav-btn" id="prev-map-btn">◀</button>
+            <div class="map-info">
+                <div class="map-name" id="display-map-name">CYBER CITY</div>
+                <div class="map-desc" id="display-map-desc">Neonowa metropolia</div>
+            </div>
+            <button class="car-nav-btn" id="next-map-btn">▶</button>
+        </div>
+
+        <div class="tuning-panel" id="tuning-panel">
+            <div class="tuning-header" id="toggle-tuning">
+                <span>⚙️ WARSZTAT TUNINGU</span>
+                <span id="toggle-arrow">▲</span>
+            </div>
+            <div class="tuning-content">
+                <div class="upgrade-row"><span>Prędkość max (<span id="lvl-speed">Lvl 1</span>)</span><button class="upgrade-btn" id="buy-speed-btn">Kup</button></div>
+                <div class="upgrade-row"><span>Przyspieszenie (<span id="lvl-acc">Lvl 1</span>)</span><button class="upgrade-btn" id="buy-acc-btn">Kup</button></div>
+                <div class="upgrade-row"><span>Turbo (<span id="lvl-turbo">Lvl 0</span>)</span><button class="upgrade-btn" id="buy-turbo-btn">Kup</button></div>
+                <div class="upgrade-row"><span>Zwrotność (<span id="lvl-timing">Lvl 1</span>)</span><button class="upgrade-btn" id="buy-timing-btn">Kup</button></div>
+                <div class="upgrade-row"><span>Hamulce (<span id="lvl-brakes">Lvl 1</span>)</span><button class="upgrade-btn" id="buy-brakes-btn">Kup</button></div>
+                <div class="upgrade-row"><span>Pancerz (<span id="lvl-armor">Brak</span>)</span><button class="upgrade-btn" id="buy-armor-btn">Kup</button></div>
+            </div>
+        </div>
+
+        <button class="primary-btn" id="start-game-btn">START WYŚCIGU</button>
+    </div>
+
+    <div id="hud">
+        <div class="hud-box">PKT: <span id="score">0</span></div>
+        <div class="hud-box" style="color: #ffe600;">🪙 <span id="coins">150</span></div>
+    </div>
+
+    <button id="shop-btn">GARAŻ</button>
+
+    <div id="speedometer-box">
+        <div id="gauge-needle"></div>
+        <div class="speed-text" id="speed">0</div>
+        <div class="speed-unit">KM/H</div>
+    </div>
+
+    <div id="controls">
+        <div class="control-group-left">
+            <div class="ctrl-btn" id="b-left">◀</div>
+            <div class="ctrl-btn" id="b-right">▶</div>
+        </div>
+        <div class="control-group-right">
+            <div class="gas-pedal" id="b-up"></div>
+            <div class="ctrl-btn" id="b-down" style="height: 40px; border-radius: 10px; font-size: 11px; font-weight: bold;">STOP</div>
+        </div>
+    </div>
+
+    <div id="gameover">
+        <h2>KRAKSA!</h2>
+        <div id="failure-reason">Zniszczyłeś pojazd!</div>
+        <div id="final-score">Wynik: 0</div>
+        <div id="earned-coins"></div>
+        <button class="primary-btn" id="restart-btn" style="margin-top: 15px;">ZAGRAJ ZNOWu</button>
+        <button class="upgrade-btn" id="menu-from-over-btn" style="padding: 10px 20px; font-size: 13px; background: rgba(255,255,255,0.1); border: 1px solid #00f0ff; color: #00f0ff;">MENU GŁÓWNE</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let audioCtx = null;
+        function playSound(type) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                if (type === 'crash') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(25, audioCtx.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+                } else if (type === 'coin') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(750, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.12);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+                } else if (type === 'diamond') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1900, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+                } else if (type === 'buy') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+                }
+            } catch(e) {}
+        }
+
+        let totalCoins = 150, score = 0, scoreFloat = 0, gameActive = false;
+        let speed = 0, maxSpeed = 180, acceleration = 0.45, timingLvl = 1, hasArmor = false, selectedCar = 0, selectedMap = 0;
+        let sessionLeaderboard = [];
+
+        const maps = [
+            { name: "CYBER CITY", desc: "Neonowa metropolia", bg: "#080514", sideBg: "#120f26", roadBg: "#10101c", edgeColor: "#00f0ff", laneColor: "#ff0055", gripMod: 0 },
+            { name: "NEON DESERT", desc: "Pustynny szlak", bg: "#1f0d05", sideBg: "#331708", roadBg: "#1c1512", edgeColor: "#ffaa00", laneColor: "#ffe600", gripMod: -0.015 },
+            { name: "ARCTIC DRIFT", desc: "Lodowa trasa (poślizg)", bg: "#071824", sideBg: "#133247", roadBg: "#152636", edgeColor: "#80f8ff", laneColor: "#00f0ff", gripMod: 0.055 }
+        ];
+
+        const cars = [
+            { name: "Ford Focus", speedLvl: 1, accLvl: 1, turboLvl: 0, brakesLvl: 1, unlocked: true, price: 0, color: "#ff0055", detailColor: "#88002b" },
+            { name: "BMW E36 Cyber", speedLvl: 2, accLvl: 2, turboLvl: 1, brakesLvl: 2, unlocked: false, price: 300, color: "#00f0ff", detailColor: "#007788" },
+            { name: "Supra MK4 Neo", speedLvl: 4, accLvl: 4, turboLvl: 2, brakesLvl: 3, unlocked: false, price: 800, color: "#ffe600", detailColor: "#b3a200" }
+        ];
+
+        let player = { x: canvas.width / 2 - 24, y: canvas.height - 180, width: 48, height: 88, angle: 0, vx: 0 };
+        let obstacles = [], itemsList = [], roadOffset = 0, globalFrame = 0;
+        const keys = { left: false, right: false, up: false, down: false };
+
+        function bindBtn(id, key) {
+            const el = document.getElementById(id);
+            const on = (e) => { e.preventDefault(); keys[key] = true; };
+            const off = (e) => { e.preventDefault(); keys[key] = false; };
+            el.addEventListener('touchstart', on, { passive: false });
+            el.addEventListener('touchend', off, { passive: false });
+            el.addEventListener('touchcancel', off, { passive: false });
+            el.addEventListener('mousedown', on);
+            el.addEventListener('mouseup', off);
+            el.addEventListener('mouseleave', off);
+        }
+        bindBtn('b-left', 'left');
+        bindBtn('b-right', 'right');
+        bindBtn('b-up', 'up');
+        bindBtn('b-down', 'down');        function drawRoundedRect(cCtx, x, y, width, height, radius) {
+            cCtx.beginPath();
+            cCtx.moveTo(x + radius, y);
+            cCtx.lineTo(x + width - radius, y);
+            cCtx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            cCtx.lineTo(x + width, y + height - radius);
+            cCtx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            cCtx.lineTo(x + radius, y + height);
+            cCtx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            cCtx.lineTo(x, y + radius);
+            cCtx.quadraticCurveTo(x, y, x + radius, y);
+            cCtx.closePath();
+            cCtx.fill();
+        }
+
+        function drawDetailedCar(cCtx, x, y, width, height, bodyColor, detailColor, isPlayer = true) {
+            cCtx.save();
+            cCtx.translate(x + width / 2, y + height / 2);
+            if (isPlayer) cCtx.rotate(player.angle);
+            let w = width, h = height;
+
+            if (isPlayer && Math.abs(player.angle) > 0.08 && speed > 40) {
+                cCtx.fillStyle = selectedMap === 2 ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 240, 255, 0.25)';
+                cCtx.fillRect(-w/2 - 2, h/2 - 10, 6, 25);
+                cCtx.fillRect(w/2 - 4, h/2 - 10, 6, 25);
+            }
+
+            cCtx.fillStyle = isPlayer ? 'rgba(0, 240, 255, 0.35)' : 'rgba(255, 0, 85, 0.25)';
+            cCtx.beginPath();
+            cCtx.ellipse(0, 0, w / 2 + 6, h / 2 + 4, 0, 0, Math.PI * 2);
+            cCtx.fill();
+
+            cCtx.fillStyle = '#0a0a10';
+            cCtx.fillRect(-w/2 - 4, -h/2 + 10, 5, 16);
+            cCtx.fillRect(w/2 - 1, -h/2 + 10, 5, 16);
+            cCtx.fillRect(-w/2 - 4, h/2 - 26, 5, 16);
+            cCtx.fillRect(w/2 - 1, h/2 - 26, 5, 16);
+
+            cCtx.fillStyle = bodyColor;
+            drawRoundedRect(cCtx, -w/2, -h/2, w, h, 12);
+
+            cCtx.fillStyle = detailColor;
+            drawRoundedRect(cCtx, -w/2 + 4, -h/2 + 20, w - 8, h - 38, 6);
+
+            cCtx.fillStyle = '#05182e';
+            cCtx.beginPath();
+            cCtx.moveTo(-w/2 + 6, -h/2 + 22);
+            cCtx.lineTo(w/2 - 6, -h/2 + 22);
+            cCtx.lineTo(w/2 - 8, -h/2 + 36);
+            cCtx.lineTo(-w/2 + 8, -h/2 + 36);
+            cCtx.closePath();
+            cCtx.fill();
+
+            cCtx.fillStyle = isPlayer ? '#00f0ff' : '#ff0055';
+            cCtx.fillRect(-w/2 + 4, -h/2 + 2, 9, 4);
+            cCtx.fillRect(w/2 - 13, -h/2 + 2, 9, 4);
+
+            cCtx.fillStyle = isPlayer ? '#ff0055' : '#00f0ff';
+            cCtx.fillRect(-w/2 + 4, h/2 - 6, 9, 4);
+            cCtx.fillRect(w/2 - 13, h/2 - 6, 9, 4);
+            cCtx.restore();
+        }
+
+        function drawRoadHazard(cCtx, obs) {
+            cCtx.save();
+            let x = obs.x, y = obs.y, w = obs.width, h = obs.height;
+            cCtx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            cCtx.fillRect(x + 4, y + h - 8, w - 8, 12);
+
+            cCtx.fillStyle = '#333a4d';
+            cCtx.fillRect(x + 8, y + 10, 6, h - 12);
+            cCtx.fillRect(x + w - 14, y + 10, 6, h - 12);
+
+            cCtx.fillStyle = '#181824';
+            cCtx.strokeStyle = selectedMap === 2 ? '#00f0ff' : '#ff5500';
+            cCtx.lineWidth = 2;
+            drawRoundedRect(cCtx, x, y + 12, w, 18, 4);
+            cCtx.strokeRect(x, y + 12, w, 18);
+
+            cCtx.fillStyle = selectedMap === 2 ? '#00f0ff' : '#ff5500';
+            for (let sx = x + 10; sx < x + w - 15; sx += 20) {
+                cCtx.beginPath();
+                cCtx.moveTo(sx, y + 13); cCtx.lineTo(sx + 10, y + 13);
+                cCtx.lineTo(sx + 4, y + 29); cCtx.lineTo(sx - 6, y + 29);
+                cCtx.closePath(); cCtx.fill();
+            }
+
+            let pulse = Math.sin(globalFrame * 0.25) > 0;
+            cCtx.fillStyle = pulse ? '#ff0055' : '#660022';
+            cCtx.beginPath(); cCtx.arc(x + w / 2, y + 8, 6, 0, Math.PI * 2); cCtx.fill();
+            if (pulse) {
+                cCtx.fillStyle = 'rgba(255, 0, 85, 0.35)';
+                cCtx.beginPath(); cCtx.arc(x + w / 2, y + 8, 16, 0, Math.PI * 2); cCtx.fill();
+            }
+            cCtx.restore();
+        }
+
+        function drawSpinningItem(cCtx, item) {
+            cCtx.save();
+            let cx = item.x + item.width / 2, cy = item.y + item.height / 2;
+            let spin = Math.cos(globalFrame * 0.08);
+            let scaleX = Math.max(0.2, Math.abs(spin));
+            cCtx.translate(cx, cy); cCtx.scale(scaleX, 1);
+
+            if (item.type === 'coin') {
+                cCtx.fillStyle = 'rgba(255, 230, 0, 0.25)';
+                cCtx.beginPath(); cCtx.arc(0, 0, 20, 0, Math.PI * 2); cCtx.fill();
+                cCtx.fillStyle = '#b38600';
+                cCtx.beginPath(); cCtx.arc(spin > 0 ? -2 : 2, 0, 15, 0, Math.PI * 2); cCtx.fill();
+
+                let grad = cCtx.createLinearGradient(-15, -15, 15, 15);
+                grad.addColorStop(0, '#fff380'); grad.addColorStop(0.5, '#ffe600'); grad.addColorStop(1, '#cc9900');
+                cCtx.fillStyle = grad;
+                cCtx.beginPath(); cCtx.arc(0, 0, 15, 0, Math.PI * 2); cCtx.fill();
+
+                cCtx.strokeStyle = '#997300'; cCtx.lineWidth = 1.5;
+                cCtx.beginPath(); cCtx.arc(0, 0, 11, 0, Math.PI * 2); cCtx.stroke();
+
+                cCtx.fillStyle = '#5c4500'; cCtx.font = '900 13px sans-serif';
+                cCtx.textAlign = 'center'; cCtx.textBaseline = 'middle'; cCtx.fillText('$', 0, 1);
+            } else {
+                cCtx.fillStyle = 'rgba(0, 240, 255, 0.3)';
+                cCtx.beginPath(); cCtx.arc(0, 0, 22, 0, Math.PI * 2); cCtx.fill();
+                cCtx.fillStyle = '#0088cc';
+                cCtx.beginPath(); cCtx.moveTo(0, -18); cCtx.lineTo(15, -4); cCtx.lineTo(0, 18); cCtx.lineTo(-15, -4); cCtx.closePath(); cCtx.fill();
+                cCtx.fillStyle = '#80f8ff';
+                cCtx.beginPath(); cCtx.moveTo(0, -18); cCtx.lineTo(15, -4); cCtx.lineTo(0, 2); cCtx.lineTo(-15, -4); cCtx.closePath(); cCtx.fill();
+                cCtx.fillStyle = '#ffffff';
+                cCtx.beginPath(); cCtx.moveTo(0, -12); cCtx.lineTo(6, -4); cCtx.lineTo(0, 0); cCtx.lineTo(-6, -4); cCtx.closePath(); cCtx.fill();
+            }
+            cCtx.restore();
+        }
+
+        function updateTuningUI() {
+            let car = cars[selectedCar];
+            document.getElementById('lvl-speed').innerText = `Lvl ${car.speedLvl}`;
+            document.getElementById('lvl-acc').innerText = `Lvl ${car.accLvl}`;
+            document.getElementById('lvl-turbo').innerText = `Lvl ${car.turboLvl}`;
+            document.getElementById('lvl-timing').innerText = `Lvl ${timingLvl}`;
+            document.getElementById('lvl-brakes').innerText = `Lvl ${car.brakesLvl}`;
+            document.getElementById('lvl-armor').innerText = hasArmor ? 'Tak' : 'Brak';
+            document.getElementById('coins').innerText = totalCoins;
+            document.getElementById('menu-coins').innerText = totalCoins;
+
+            document.getElementById('buy-speed-btn').innerText = `Kup (${50 * car.speedLvl} 🪙)`;
+            document.getElementById('buy-acc-btn').innerText = `Kup (${50 * car.accLvl} 🪙)`;
+            document.getElementById('buy-turbo-btn').innerText = `Kup (${80 * (car.turboLvl + 1)} 🪙)`;
+            document.getElementById('buy-timing-btn').innerText = `Kup (${70 * timingLvl} 🪙)`;
+            document.getElementById('buy-brakes-btn').innerText = `Kup (${60 * car.brakesLvl} 🪙)`;
+            document.getElementById('buy-armor-btn').innerText = hasArmor ? 'Posiadasz' : 'Kup (120 🪙)';
+
+            document.getElementById('display-car-name').innerText = car.name;
+            if (car.unlocked) {
+                document.getElementById('display-car-status').innerText = 'Odblokowany';
+                document.getElementById('display-car-status').style.color = '#00f0ff';
+                document.getElementById('buy-car-btn').style.display = 'none';
+            } else {
+                document.getElementById('display-car-status').innerText = `Blokada (${car.price} 🪙)`;
+                document.getElementById('display-car-status').style.color = '#ff0055';
+                document.getElementById('buy-car-btn').style.display = 'block';
+                document.getElementById('buy-car-btn').innerText = `KUP (${car.price} 🪙)`;
+            }
+
+            let map = maps[selectedMap];
+            document.getElementById('display-map-name').innerText = map.name;
+            document.getElementById('display-map-desc').innerText = map.desc;
+
+            const mCtx = document.getElementById('menuCarCanvas').getContext('2d');
+            mCtx.clearRect(0, 0, 100, 120);
+            drawDetailedCar(mCtx, 26, 16, 48, 88, car.color, car.detailColor, false);
+        }
+
+        document.getElementById('next-car-btn').onclick = () => { selectedCar = (selectedCar + 1) % cars.length; playSound('buy'); updateTuningUI(); };
+        document.getElementById('prev-car-btn').onclick = () => { selectedCar = (selectedCar - 1 + cars.length) % cars.length; playSound('buy'); updateTuningUI(); };
+        document.getElementById('next-map-btn').onclick = () => { selectedMap = (selectedMap + 1) % maps.length; playSound('buy'); updateTuningUI(); };
+        document.getElementById('prev-map-btn').onclick = () => { selectedMap = (selectedMap - 1 + maps.length) % maps.length; playSound('buy'); updateTuningUI(); };
+
+        document.getElementById('buy-car-btn').onclick = () => {
+            let car = cars[selectedCar];
+            if (totalCoins >= car.price) { totalCoins -= car.price; car.unlocked = true; playSound('buy'); updateTuningUI(); }
+        };
+        document.getElementById('buy-speed-btn').onclick = () => { let c = cars[selectedCar], cost = 50 * c.speedLvl; if (totalCoins >= cost) { totalCoins -= cost; c.speedLvl++; playSound('buy'); updateTuningUI(); } };
+        document.getElementById('buy-acc-btn').onclick = () => { let c = cars[selectedCar], cost = 50 * c.accLvl; if (totalCoins >= cost) { totalCoins -= cost; c.accLvl++; playSound('buy'); updateTuningUI(); } };
+        document.getElementById('buy-turbo-btn').onclick = () => { let c = cars[selectedCar], cost = 80 * (c.turboLvl + 1); if (totalCoins >= cost) { totalCoins -= cost; c.turboLvl++; playSound('buy'); updateTuningUI(); } };
+        document.getElementById('buy-timing-btn').onclick = () => { let cost = 70 * timingLvl; if (totalCoins >= cost) { totalCoins -= cost; timingLvl++; playSound('buy'); updateTuningUI(); } };
+        document.getElementById('buy-brakes-btn').onclick = () => { let c = cars[selectedCar], cost = 60 * c.brakesLvl; if (totalCoins >= cost) { totalCoins -= cost; c.brakesLvl++; playSound('buy'); updateTuningUI(); } };
+        document.getElementById('buy-armor-btn').onclick = () => { if (!hasArmor && totalCoins >= 120) { totalCoins -= 120; hasArmor = true; playSound('buy'); updateTuningUI(); } };
+
+        let tuningOpen = true;
+        document.getElementById('toggle-tuning').onclick = () => {
+            tuningOpen = !tuningOpen;
+            document.getElementById('tuning-panel').classList.toggle('collapsed', !tuningOpen);
+            document.getElementById('toggle-arrow').innerText = tuningOpen ? '▲' : '▼';
+        };
+
+        document.getElementById('start-game-btn').onclick = () => {
+            if (!cars[selectedCar].unlocked) return;
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('speedometer-box').style.display = 'flex';
+            document.getElementById('controls').style.display = 'flex';
+            document.getElementById('shop-btn').style.display = 'block';
+
+            let car = cars[selectedCar];
+            maxSpeed = 165 + (car.speedLvl * 20);
+            acceleration = 0.42 + (car.accLvl * 0.08);
+            score = 0; scoreFloat = 0; speed = 0; obstacles = []; itemsList = [];
+            player.x = canvas.width / 2 - 24; player.y = canvas.height - 180;
+            player.vx = 0; player.angle = 0; gameActive = true;
+        };        function update() {
+            if (!gameActive) return;
+            globalFrame++;
+
+            let car = cars[selectedCar];
+            let map = maps[selectedMap];
+
+            if (keys.up) {
+                let speedRatio = speed / maxSpeed;
+                let torqueBoost = speedRatio < 0.4 ? 1.55 : 1.05;
+                speed += acceleration * torqueBoost;
+            } else if (keys.down) {
+                speed -= (1.5 + car.brakesLvl * 0.25);
+            } else {
+                speed -= 0.14;
+            }
+
+            if (speed < 0) speed = 0;
+            if (speed > maxSpeed) speed = maxSpeed;
+
+            let grip = 0.84 + (timingLvl * 0.015) + map.gripMod;
+            if (grip > 0.96) grip = 0.96;
+            let steerForce = 1.05 + (timingLvl * 0.12);
+
+            if (keys.left) player.vx -= steerForce;
+            if (keys.right) player.vx += steerForce;
+
+            player.vx *= grip;
+            player.x += player.vx;
+
+            let driftFactor = 0.022 + (speed / maxSpeed) * 0.018;
+            player.angle = player.vx * driftFactor;
+
+            let roadWidth = 340;
+            let roadLeft = canvas.width / 2 - roadWidth / 2;
+            let roadRight = canvas.width / 2 + roadWidth / 2;
+
+            if (player.x < roadLeft) { player.x = roadLeft; player.vx *= -0.3; }
+            if (player.x + player.width > roadRight) { player.x = roadRight - player.width; player.vx *= -0.3; }
+
+            let cameraSpeed = Math.pow(speed, 0.78) * 0.36;
+            roadOffset += cameraSpeed;
+
+            if (speed > 5) { scoreFloat += (speed / 220); score = Math.floor(scoreFloat); }
+            document.getElementById('score').innerText = score;
+            document.getElementById('speed').innerText = Math.floor(speed);
+
+            let needleAngle = -90 + (speed / maxSpeed) * 180;
+            document.getElementById('gauge-needle').style.transform = `translateX(-50%) rotate(${needleAngle}deg)`;
+
+            if (Math.random() < 0.015 && obstacles.length < 3) {
+                let isHazard = Math.random() < 0.35;
+                let obsWidth = isHazard ? 84 : 48;
+                let obsX = roadLeft + 10 + Math.random() * (roadWidth - obsWidth - 20);
+                let obsY = -180;
+                let safe = obstacles.every(o => Math.abs(o.y - obsY) >= 200 || Math.abs(o.x - obsX) >= 85);
+                if (safe) {
+                    if (isHazard) obstacles.push({ type: 'hazard', x: obsX, y: obsY, width: 84, height: 42 });
+                    else {
+                        let cols = [{ body: "#00f0ff", detail: "#006688" }, { body: "#27ae60", detail: "#1e8449" }, { body: "#9b59b6", detail: "#6c3483" }];
+                        let col = cols[Math.floor(Math.random() * cols.length)];
+                        obstacles.push({ type: 'car', x: obsX, y: obsY, width: 48, height: 88, color: col.body, detailColor: col.detail });
+                    }
+                }
+            }
+
+            if (Math.random() < 0.022 && itemsList.length < 4) {
+                let isDiamond = Math.random() < 0.15;
+                let itemX = roadLeft + 25 + Math.random() * (roadWidth - 50);
+                let itemY = -120;
+                let clearOfObstacles = obstacles.every(o => {
+                    return !(itemX < o.x + o.width + 25 && itemX + 32 > o.x - 25 && itemY < o.y + o.height + 60 && itemY + 32 > o.y - 60);
+                });
+                if (clearOfObstacles) {
+                    itemsList.push({ type: isDiamond ? 'diamond' : 'coin', value: isDiamond ? 5 : 1, x: itemX, y: itemY, width: 32, height: 32 });
+                }
+            }
+
+            for (let j = itemsList.length - 1; j >= 0; j--) {
+                itemsList[j].y += cameraSpeed;
+                if (player.x < itemsList[j].x + itemsList[j].width && player.x + player.width > itemsList[j].x && player.y < itemsList[j].y + itemsList[j].height && player.y + player.height > itemsList[j].y) {
+                    totalCoins += itemsList[j].value;
+                    playSound(itemsList[j].type);
+                    itemsList.splice(j, 1);
+                    updateTuningUI();
+                    continue;
+                }
+                if (itemsList[j].y > canvas.height + 100) itemsList.splice(j, 1);
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].y += obstacles[i].type === 'hazard' ? cameraSpeed : (cameraSpeed + 1.1);
+                for (let item of itemsList) {
+                    if (item.x < obstacles[i].x + obstacles[i].width + 10 && item.x + item.width > obstacles[i].x - 10 && item.y < obstacles[i].y + obstacles[i].height + 15 && item.y + item.height > obstacles[i].y - 15) {
+                        item.x = (obstacles[i].x > canvas.width / 2) ? roadLeft + 25 : roadRight - 55;
+                    }
+                }
+                if (player.x < obstacles[i].x + obstacles[i].width && player.x + player.width > obstacles[i].x && player.y < obstacles[i].y + obstacles[i].height && player.y + player.height > obstacles[i].y) {
+                    playSound('crash');
+                    if (hasArmor) { hasArmor = false; obstacles.splice(i, 1); updateTuningUI(); }
+                    else endGame(obstacles[i].type === 'hazard' ? "Wjechałeś w barierę drogową!" : "Zderzenie przy dużej prędkości!");
+                }
+                if (obstacles[i] && obstacles[i].y > canvas.height + 120) obstacles.splice(i, 1);
+            }
+        }
+
+        function draw() {
+            let map = maps[selectedMap];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = map.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            let roadWidth = 340;
+            let roadLeft = canvas.width / 2 - roadWidth / 2;
+            let roadRight = canvas.width / 2 + roadWidth / 2;
+
+            ctx.fillStyle = map.sideBg;
+            ctx.fillRect(roadLeft - 85, 0, 80, canvas.height);
+            ctx.fillRect(roadRight + 5, 0, 80, canvas.height);
+
+            let startY = - (Math.floor(roadOffset) % 48);
+            for (let yPos = startY; yPos < canvas.height; yPos += 48) {
+                if (selectedMap === 0) {
+                    ctx.fillStyle = '#ffe600'; ctx.fillRect(roadLeft - 65, yPos, 8, 12);
+                    ctx.fillStyle = '#00f0ff'; ctx.fillRect(roadLeft - 40, yPos + 16, 8, 12);
+                    ctx.fillStyle = '#ff0055'; ctx.fillRect(roadLeft - 18, yPos, 8, 12);
+                    ctx.fillStyle = '#00f0ff'; ctx.fillRect(roadRight + 15, yPos, 8, 12);
+                    ctx.fillStyle = '#ff0055'; ctx.fillRect(roadRight + 40, yPos + 16, 8, 12);
+                    ctx.fillStyle = '#ffe600'; ctx.fillRect(roadRight + 65, yPos, 8, 12);
+                } else if (selectedMap === 1) {
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.fillRect(roadLeft - 50, yPos, 8, 22); ctx.fillRect(roadLeft - 56, yPos + 6, 20, 5);
+                    ctx.fillRect(roadRight + 45, yPos + 20, 8, 22); ctx.fillRect(roadRight + 39, yPos + 26, 20, 5);
+                    ctx.fillStyle = '#7f4f24';
+                    ctx.beginPath(); ctx.arc(roadLeft - 22, yPos + 28, 7, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(roadRight + 22, yPos + 8, 7, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.ellipse(roadLeft - 25, yPos + 10, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(roadRight + 25, yPos + 30, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#00b4d8';
+                    ctx.beginPath(); ctx.moveTo(roadLeft - 55, yPos); ctx.lineTo(roadLeft - 68, yPos + 24); ctx.lineTo(roadLeft - 42, yPos + 24); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(roadRight + 55, yPos + 12); ctx.lineTo(roadRight + 42, yPos + 36); ctx.lineTo(roadRight + 68, yPos + 36); ctx.fill();
+                }
+            }
+
+            ctx.fillStyle = map.roadBg; ctx.fillRect(roadLeft, 0, roadWidth, canvas.height);
+            ctx.fillStyle = map.edgeColor;
+            ctx.fillRect(roadLeft - 4, 0, 4, canvas.height);
+            ctx.fillRect(roadRight, 0, 4, canvas.height);
+
+            ctx.strokeStyle = map.laneColor; ctx.lineWidth = 3; ctx.setLineDash([35, 35]); ctx.lineDashOffset = -roadOffset;
+            ctx.beginPath(); ctx.moveTo(canvas.width / 2 - 56, 0); ctx.lineTo(canvas.width / 2 - 56, canvas.height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(canvas.width / 2 + 56, 0); ctx.lineTo(canvas.width / 2 + 56, canvas.height); ctx.stroke();
+
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineDashOffset = -roadOffset;
+            ctx.beginPath(); ctx.moveTo(canvas.width / 2, 0); ctx.lineTo(canvas.width / 2, canvas.height); ctx.stroke();
+            ctx.setLineDash([]);
+
+            for (let item of itemsList) drawSpinningItem(ctx, item);
+            for (let obs of obstacles) {
+                if (obs.type === 'hazard') drawRoadHazard(ctx, obs);
+                else drawDetailedCar(ctx, obs.x, obs.y, obs.width, obs.height, obs.color, obs.detailColor, false);
+            }
+            let car = cars[selectedCar];
+            drawDetailedCar(ctx, player.x, player.y, player.width, player.height, car.color, car.detailColor, true);
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+        function endGame(reason) {
+            gameActive = false;
+            sessionLeaderboard.push(score);
+            sessionLeaderboard.sort((a, b) => b - a);
+            if (sessionLeaderboard.length > 3) sessionLeaderboard.pop();
+
+            let rankHtml = '<div class="ranking-box"><div class="ranking-title">🏆 TABELA WYNIKÓW</div>';
+            for (let r = 0; r < sessionLeaderboard.length; r++) {
+                let cls = r === 0 ? 'ranking-item-1' : (r === 1 ? 'ranking-item-2' : 'ranking-item-3');
+                rankHtml += `<div class="${cls}"><b>#${r+1}</b> — ${sessionLeaderboard[r]} pkt</div>`;
+            }
+            rankHtml += '</div>';
+
+            document.getElementById('failure-reason').innerText = reason;
+            document.getElementById('final-score').innerText = `Wynik: ${score}`;
+            document.getElementById('earned-coins').innerHTML = rankHtml;
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('speedometer-box').style.display = 'none';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('shop-btn').style.display = 'none';
+            document.getElementById('gameover').style.display = 'flex';
+        }
+
+        document.getElementById('restart-btn').onclick = () => {
+            document.getElementById('gameover').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('speedometer-box').style.display = 'flex';
+            document.getElementById('controls').style.display = 'flex';
+            document.getElementById('shop-btn').style.display = 'block';
+            score = 0; scoreFloat = 0; speed = 0; obstacles = []; itemsList = [];
+            player.x = canvas.width / 2 - 24; player.vx = 0; player.angle = 0; gameActive = true;
+        };
+
+        document.getElementById('menu-from-over-btn').onclick = () => {
+            document.getElementById('gameover').style.display = 'none';
+            document.getElementById('mainMenu').style.display = 'flex';
+            updateTuningUI();
+        };
+
+        document.getElementById('shop-btn').onclick = () => {
+            gameActive = false;
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('speedometer-box').style.display = 'none';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('shop-btn').style.display = 'none';
+            document.getElementById('mainMenu').style.display = 'flex';
+            updateTuningUI();
+        };
+
+        updateTuningUI();
+        loop();
+    </script>
+</body>
+</html>
