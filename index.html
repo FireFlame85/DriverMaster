@@ -318,7 +318,37 @@
         bindBtn('b-left', 'left');
         bindBtn('b-right', 'right');
         bindBtn('b-up', 'up');
-        bindBtn('b-down', 'down');        function drawRoundedRect(cCtx, x, y, width, height, radius) {
+        bindBtn('b-down', 'down'); 
+const keyboardControls = {
+    arrowleft: 'left',
+    a: 'left',
+    arrowright: 'right',
+    d: 'right',
+    arrowup: 'up',
+    w: 'up',
+    arrowdown: 'down',
+    s: 'down'
+};
+
+window.addEventListener('keydown', (event) => {
+    const control = keyboardControls[event.key.toLowerCase()];
+    if (!control || !gameActive) return;
+
+    event.preventDefault();
+    keys[control] = true;
+});
+
+window.addEventListener('keyup', (event) => {
+    const control = keyboardControls[event.key.toLowerCase()];
+    if (control) keys[control] = false;
+});
+
+window.addEventListener('blur', () => {
+    Object.keys(keys).forEach((control) => {
+        keys[control] = false;
+    });
+});
+       function drawRoundedRect(cCtx, x, y, width, height, radius) {
             cCtx.beginPath();
             cCtx.moveTo(x + radius, y);
             cCtx.lineTo(x + width - radius, y);
