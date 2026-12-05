@@ -10,6 +10,8 @@
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
+        }
+        #gameCanvas, #controls {
             touch-action: none;
         }
         body, html {
@@ -24,14 +26,23 @@
         #gameCanvas {
             display: block;
             width: 100vw;
-            height: 100vh;
+            height: 100dvh;
         }
         #mainMenu {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
+            top: 0; left: 0; width: 100%;
+            height: 100vh;
+            height: 100dvh;
             background: radial-gradient(circle at center, #1a0826 0%, #050510 100%);
             display: flex; flex-direction: column; align-items: center;
-            color: #fff; z-index: 10; overflow-y: auto; padding: 20px 15px;
+            color: #fff; z-index: 10;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding: 15px 15px 80px 15px;
+        }
+        #mainMenu * {
+            touch-action: pan-y;
         }
         h1 {
             margin: 10px 0 2px 0; font-size: 32px; font-weight: 900;
@@ -522,7 +533,6 @@ window.addEventListener('blur', () => {
 				folder: 'svg',
 				ext: '.svg'
 			});
-
             const mCtx = document.getElementById('menuCarCanvas').getContext('2d');
             mCtx.clearRect(0, 0, 100, 120);
             drawDetailedCar(mCtx, 26, 16, 48, 88, car.color, car.detailColor, false);
