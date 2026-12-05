@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Driver Master - Cyberpunk Edition</title>
     <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
     <style>
@@ -14,19 +14,36 @@
         #gameCanvas, #controls {
             touch-action: none;
         }
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #05050b;
-            font-family: 'Segoe UI', Roboto, sans-serif;
+     html, body {
+         margin: 0;
+         padding: 0;
+         width: 100%;
+         height: 100%;
+         overflow: hidden;
+         background-color: #05050b;
+         font-family: 'Segoe UI', Roboto, sans-serif;
+     }
+     #gameCanvas {
+         position: fixed;
+         top: 0;
+         left: 0;
+         display: block;
+     }
+        #controls {
+            position: fixed;
+            top: 100px;
+            bottom: auto;
+            left: 15px;
+            right: 15px;
+            height: auto;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 50;
+            pointer-events: none;
         }
-        #gameCanvas {
-            display: block;
-            width: 100vw;
-            height: 100dvh;
+        #controls * {
+            pointer-events: auto;
         }
         #mainMenu {
             position: absolute;
@@ -152,12 +169,26 @@
             content: ''; width: 70%; height: 4px; background: #ff0055; border-radius: 2px;
         }
         .gas-pedal:active { background: #ff0055; }
-        #gameover {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(5, 5, 15, 0.92); display: none; flex-direction: column;
-            align-items: center; justify-content: center; color: #fff; z-index: 20; padding: 20px;
-        }
-        #gameover h2 { color: #ff0055; font-size: 32px; margin-bottom: 5px; }
+		#gameover {
+			position: fixed;
+			inset: 0;
+			background: rgba(5, 5, 15, 0.92);
+			display: none;
+			flex-direction: column;
+			align-items: center;
+			justify-content: flex-start;
+			color: #fff;
+			z-index: 20;
+			padding: 20px 20px 80px 20px;
+			overflow-y: scroll;
+			-webkit-overflow-scrolling: touch;
+			touch-action: pan-y !important;
+		}
+		#gameover * {
+			touch-action: pan-y !important;
+		}
+		#gameover h2 { color: #ff0055; font-size: 32px; margin-top: 10px; margin-bottom: 5px; }
+		#menu-from-over-btn { margin-bottom: 20px; }
         #failure-reason { font-size: 14px; color: #8899ac; margin-bottom: 15px; }
         #final-score { font-size: 22px; color: #00f0ff; margin-bottom: 10px; font-weight: 900; }
         .ranking-box {
@@ -255,12 +286,59 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+        let player = { x: window.innerWidth / 2 - 24, y: window.innerHeight - 180, width: 48, height: 88, angle: 0, vx: 0 };
+        let obstacles = [], itemsList = [], roadOffset = 0, globalFrame = 0;
+
+		 function resizeCanvas() {
+			 window.scrollTo(0, 0);
+			 const rect = canvas.getBoundingClientRect();
+			 const newWidth = Math.round(rect.width || window.innerWidth);
+			 const newHeight = Math.round(rect.height || window.innerHeight);
+
+			 if (newWidth <= 0 || newHeight <= 0) return;
+
+			 const oldWidth = canvas.width || newWidth;
+			 const oldPlayerY = player.y;
+
+			 canvas.width = newWidth;
+			 canvas.height = newHeight;
+
+			 const deltaX = (canvas.width / 2) - (oldWidth / 2);
+			 const bottomMargin = canvas.height < 450 ? 105 : 180;
+			 player.y = Math.max(20, Math.min(canvas.height - player.height - 15, canvas.height - bottomMargin));
+			 player.x += deltaX;
+
+			 const deltaY = player.y - oldPlayerY;
+
+			 for (let i = obstacles.length - 1; i >= 0; i--) {
+				 obstacles[i].x += deltaX;
+				 obstacles[i].y += deltaY;
+				 if (obstacles[i].y > canvas.height + 50) {
+					 obstacles.splice(i, 1);
+				 }
+			 }
+			 for (let j = itemsList.length - 1; j >= 0; j--) {
+				 itemsList[j].x += deltaX;
+				 itemsList[j].y += deltaY;
+				 if (itemsList[j].y > canvas.height + 50) {
+					 itemsList.splice(j, 1);
+				 }
+			 }
+		 }
+
+        function handleOrientationResize() {
+            resizeCanvas();
+            setTimeout(resizeCanvas, 150);
+            setTimeout(resizeCanvas, 350);
         }
-        window.addEventListener('resize', resizeCanvas);
+
+        window.addEventListener('resize', handleOrientationResize);
+        window.addEventListener('orientationchange', handleOrientationResize);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', handleOrientationResize);
+        }
         resizeCanvas();
+
 
         let audioCtx = null;
         function playSound(type) {
@@ -314,8 +392,6 @@
             { name: "Supra MK4 Neo", speedLvl: 4, accLvl: 4, turboLvl: 2, brakesLvl: 3, unlocked: false, price: 800, color: "#ffe600", detailColor: "#b3a200" }
         ];
 
-        let player = { x: canvas.width / 2 - 24, y: canvas.height - 180, width: 48, height: 88, angle: 0, vx: 0 };
-        let obstacles = [], itemsList = [], roadOffset = 0, globalFrame = 0;
         const keys = { left: false, right: false, up: false, down: false };
 
         function bindBtn(id, key) {
@@ -362,6 +438,18 @@ window.addEventListener('blur', () => {
         keys[control] = false;
     });
 });
+
+window.addEventListener('orientationchange', () => {
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (vp) {
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.01');
+        setTimeout(() => {
+            vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+            syncCanvasSize();
+        }, 100);
+    }
+});
+
        function drawRoundedRect(cCtx, x, y, width, height, radius) {
             cCtx.beginPath();
             cCtx.moveTo(x + radius, y);
@@ -568,14 +656,17 @@ window.addEventListener('blur', () => {
             document.getElementById('speedometer-box').style.display = 'flex';
             document.getElementById('controls').style.display = 'flex';
             document.getElementById('shop-btn').style.display = 'block';
-
+			syncCanvasSize();
             let car = cars[selectedCar];
             maxSpeed = 165 + (car.speedLvl * 20);
             acceleration = 0.42 + (car.accLvl * 0.08);
             score = 0; scoreFloat = 0; speed = 0; obstacles = []; itemsList = [];
-            player.x = canvas.width / 2 - 24; player.y = canvas.height - 180;
+            player.x = canvas.width / 2 - 24;
+			const bottomMargin = canvas.height < 450 ? 110 : 180;
+            player.y = Math.max(20, canvas.height - bottomMargin);
             player.vx = 0; player.angle = 0; gameActive = true;
-        };        function update() {
+        };
+        function update() {
             if (!gameActive) return;
             globalFrame++;
 
@@ -681,8 +772,65 @@ window.addEventListener('blur', () => {
             }
         }
 
+        function getRealViewportSize() {
+            const vv = window.visualViewport;
+            let w = vv ? vv.width : document.documentElement.clientWidth;
+            let h = vv ? vv.height : document.documentElement.clientHeight;
+
+            // Obejście błędu podglądu content:// na Androidzie:
+            // w trybie poziomym (w > h) kontener czasem zwraca starą wysokość z pionu (> 450px)
+            if (w > h && h > 450) {
+                h = Math.round(w * 0.43); // wymusza rzeczywistą wysokość poziomego ekranu Galaxy S9 (~315px)
+            }
+            return { w: Math.round(w), h: Math.round(h) };
+        }
+
+        function syncCanvasSize() {
+            window.scrollTo(0, 0);
+            const { w, h } = getRealViewportSize();
+            if (w <= 0 || h <= 0) return;
+
+            const controlsEl = document.getElementById('controls');
+            if (controlsEl) {
+                const controlsHeight = 146; // 92px gaz + 4px obramowanie + 10px gap + 40px STOP
+                const safeBottomMargin = h < 450 ? 28 : 22; // większy zapas w poziomie na pasek systemowy
+                controlsEl.style.bottom = 'auto';
+                controlsEl.style.top = Math.max(70, h - controlsHeight - safeBottomMargin) + 'px';
+            }
+
+            if (canvas.width !== w || canvas.height !== h) {
+                const oldW = canvas.width || w;
+                const oldPlayerY = player.y;
+
+                canvas.width = w;
+                canvas.height = h;
+                canvas.style.width = w + 'px';
+                canvas.style.height = h + 'px';
+
+                const deltaX = (w / 2) - (oldW / 2);
+                const bottomMargin = h < 450 ? 105 : 180;
+                player.y = Math.max(20, Math.min(h - player.height - 15, h - bottomMargin));
+                player.x += deltaX;
+
+                const deltaY = player.y - oldPlayerY;
+                for (let obs of obstacles) {
+                    obs.x += deltaX;
+                    obs.y += deltaY;
+                }
+                for (let item of itemsList) {
+                    item.x += deltaX;
+                    item.y += deltaY;
+                }
+            }
+        }
+
+
+
+	 
         function draw() {
-            let map = maps[selectedMap];
+			syncCanvasSize();
+			if (!gameActive) return;
+			let map = maps[selectedMap];
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = map.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -765,6 +913,9 @@ window.addEventListener('blur', () => {
             document.getElementById('controls').style.display = 'none';
             document.getElementById('shop-btn').style.display = 'none';
             document.getElementById('gameover').style.display = 'flex';
+			const gameOverEl = document.getElementById('gameover');
+			gameOverEl.style.display = 'flex';
+			gameOverEl.scrollTop = 0;
         }
 
         document.getElementById('restart-btn').onclick = () => {
@@ -772,18 +923,21 @@ window.addEventListener('blur', () => {
             document.getElementById('hud').style.display = 'flex';
             document.getElementById('speedometer-box').style.display = 'flex';
             document.getElementById('controls').style.display = 'flex';
+			syncCanvasSize();
             document.getElementById('shop-btn').style.display = 'block';
             score = 0; scoreFloat = 0; speed = 0; obstacles = []; itemsList = [];
             player.x = canvas.width / 2 - 24; player.vx = 0; player.angle = 0; gameActive = true;
         };
 
         document.getElementById('menu-from-over-btn').onclick = () => {
+		    ctx.clearRect(0, 0, canvas.width, canvas.height);
             document.getElementById('gameover').style.display = 'none';
             document.getElementById('mainMenu').style.display = 'flex';
             updateTuningUI();
         };
 
         document.getElementById('shop-btn').onclick = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             gameActive = false;
             document.getElementById('hud').style.display = 'none';
             document.getElementById('speedometer-box').style.display = 'none';
