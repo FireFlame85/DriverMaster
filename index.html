@@ -518,6 +518,11 @@ window.addEventListener('blur', () => {
             document.getElementById('display-map-name').innerText = map.name;
             document.getElementById('display-map-desc').innerText = map.desc;
 
+			twemoji.parse(document.body, {
+				folder: 'svg',
+				ext: '.svg'
+			});
+
             const mCtx = document.getElementById('menuCarCanvas').getContext('2d');
             mCtx.clearRect(0, 0, 100, 120);
             drawDetailedCar(mCtx, 26, 16, 48, 88, car.color, car.detailColor, false);
